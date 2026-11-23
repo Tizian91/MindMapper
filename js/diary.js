@@ -1237,6 +1237,235 @@
     if (MM.project.status === 'ready') save();
   }
 
+  // ---- Notes into the diary (right-click → "Copy into diary") ------------------------
+  //
+  // Notes of the map become a new diary entry beside them - as text (notes, to-do lists
+  // and outlines with their check boxes, tasks, groups with what lies in them, pictures)
+  // or as one picture of the notes as they look on the map (arrows, layout, colours).
+  // The entry is a copy: changing the notes later does not change it (lab book).
+
+  /** Is note n completely inside group g? (like MM.interaction.groupMembers) */
+  const inside = (n, g, drawings) => n.id !== g.id && !n.overlay && (drawings || n.type !== 'draw') &&
+    n.x >= g.x && n.y >= g.y && n.x + n.w <= g.x + g.w && n.y + n.h <= g.y + g.h &&
+    (n.type !== 'group' || n.w * n.h < g.w * g.h); // two groups of the same size do not hold each other
+
+  /**
+   * The notes to copy: the chosen ones and everything lying in a chosen group.
+   * Drawings only for the picture (in the text they are lost anyway).
+   */
+  DY.copySet = function (nodes, drawings) {
+    const all = Object.values(S.doc.nodes), set = new Map();
+    const add = (n) => {
+      if (!n || set.has(n.id) || (n.type === 'draw' && !drawings)) return;
+      set.set(n.id, n);
+      if (n.type === 'group') all.filter((m) => inside(m, n, drawings)).forEach(add);
+    };
+    nodes.forEach(add);
+    return [...set.values()];
+  };
+
+  const oneLine = (s) => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
+  /** Reading order: rows from top to bottom (a few px of difference are the same row), left to right. */
+  const reading = (a, b) => (Math.abs(a.y - b.y) > 16 ? a.y - b.y : a.x - b.x);
+
+  /** 'YYYY-MM-DD' -> "25. November 2026" (no "Tomorrow": the entry stays as it is). */
+  function plainDate(s) {
+    const m = DATE.test(s || '') && s.split('-').map(Number);
+    return m ? new Date(m[0], m[1] - 1, m[2]).toLocaleDateString(MM.locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  }
+
+  /** Status, progress and deadline of a note as one line ('' if none is set). */
+  function metaLine(n) {
+    const m = n.meta || {}, bits = [];
+    if (m.status && m.status !== 'none' && MM.STATUSES[m.status]) bits.push(tr(MM.STATUSES[m.status].label));
+    if (MM.meta.hasProgress(m)) bits.push(m.progress + ' %');
+    if (m.deadline) bits.push(tr('Deadline') + ' ' + plainDate(m.deadline));
+    return bits.length ? `*${bits.join(' · ')}*` : '';
+  }
+
+  /** Text with the note's link (web address or map of the project) where Markdown can hold it. */
+  function withLink(text, url) {
+    const u = String(url || '').trim();
+    const t = String(text || '').trim();
+    if (!u) return t;
+    const ok = !/\s/.test(u) && (/^(https?:\/\/|mailto:)/i.test(u) || MM.links.isMapLink(u));
+    if (!ok) return t ? `${t}\n${u}` : u;
+    const label = oneLine(t).replace(/[[\]]/g, '') || u;
+    return t.includes('\n') ? `${t}\n[${u}](${u})` : `[${label}](${u})`;
+  }
+
+  /** To-do entries and outline / task lines as a Markdown list with check boxes. */
+  function listLines(n) {
+    if (n.type === 'todo') return n.items.filter((i) => i.text.trim()).map((i) => `- [${i.done ? 'x' : ' '}] ${oneLine(i.text)}`);
+    return n.blocks.filter((b) => b.text.trim()).map((b) =>
+      '  '.repeat(b.level) + '- ' + (b.check === undefined ? '' : `[${b.check ? 'x' : ' '}] `) + oneLine(b.text));
+  }
+
+  function addAsset(url) {
+    const id = MM.uid('a');
+    S.doc.assets[id] = url;
+    return id;
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  /** A picture turned by deg degrees (clockwise, like on the map), as a data URL. */
+  async function rotatedUrl(url, deg) {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Not a readable image'));
+      i.src = url;
+    });
+    const a = (deg * Math.PI) / 180, W = img.naturalWidth, H = img.naturalHeight;
+    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(W * c + H * s));
+    canvas.height = Math.max(1, Math.round(W * s + H * c));
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(a);
+    ctx.drawImage(img, -W / 2, -H / 2);
+    return canvas.toDataURL(/^data:image\/jpeg/.test(url) ? 'image/jpeg' : 'image/png', 0.9);
+  }
+
+  /** The notes `ids` as they look on the map, as a new asset of the map. */
+  async function pictureOf(ids) {
+    const blob = await MM.mapPrint.renderPng('selection', false, ids);
+    return addAsset(await blobToDataUrl(blob));
+  }
+
+  /** The picture of an image note as Markdown (a copy for the entry). */
+  async function imageMd(n) {
+    const alt = oneLine(n.text).replace(/[[\]]/g, '') || tr('Image');
+    let id = null;
+    if (MM.draw.anchoredTo(new Set([n.id])).length) {
+      id = await pictureOf([n.id]); // written / drawn on: as it looks on the map
+    } else if (n.imageId && S.doc.assets[n.imageId] && !n.rotate) {
+      id = n.imageId; // the same data: a picture is never changed in place (crop / replace make a new one)
+    } else {
+      const blob = n.imageFile ? await MM.notebook.imageBlob(n) : null;
+      let url = blob ? await blobToDataUrl(blob) : S.doc.assets[n.imageId];
+      if (url && n.rotate) url = await rotatedUrl(url, n.rotate);
+      if (url) id = addAsset(url);
+    }
+    return id ? `![${alt}](asset:${id})` : `[${alt}]`;
+  }
+
+  /** One note as Markdown; depth: how deep it lies in groups (for the heading level). */
+  async function noteMd(n, depth) {
+    const title = String(n.text || '').trim();
+    const h = (lvl) => '#'.repeat(Math.min(6, lvl + depth)) + ' ';
+    const head = [], body = [];
+    switch (n.type) {
+      case 'group': if (title) head.push(h(2) + oneLine(title)); break;
+      case 'heading': head.push(h(2) + oneLine(title)); if (n.link) body.push(withLink('', n.link)); break;
+      case 'todo': case 'outline': case 'task':
+        if (title) head.push(`**${oneLine(title)}**`);
+        body.push(listLines(n).join('\n'));
+        break;
+      case 'code': body.push('```\n' + String(n.text || '').replace(/```/g, '`​``') + '\n```'); break;
+      case 'markdown': case 'diary': body.push(n.text); break;
+      case 'image': body.push(await imageMd(n)); if (title) body.push(`*${oneLine(title)}*`); break;
+      case 'file': body.push(`${n.file && n.file.duration ? '🎤' : '📎'} ${MM.files.describe(n.file)}`); break;
+      default: body.push(withLink(n.text, n.link)); // note, link, emoji
+    }
+    const meta = n.type === 'image' || n.type === 'file' ? '' : metaLine(n);
+    if (meta) head.push(meta);
+    return [head.join('\n'), ...body].filter((x) => String(x || '').trim()).join('\n\n');
+  }
+
+  /** The notes (from DY.copySet) as Markdown: in reading order, what lies in a group below its title. */
+  DY.notesToMarkdown = async function (list) {
+    const groups = list.filter((n) => n.type === 'group');
+    const parent = new Map();
+    for (const n of list) {
+      let best = null; // the smallest group around it
+      for (const g of groups) if (inside(n, g) && (!best || g.w * g.h < best.w * best.h)) best = g;
+      parent.set(n.id, best ? best.id : null);
+    }
+    const out = [];
+    const walk = async (pid, depth) => {
+      for (const n of list.filter((x) => parent.get(x.id) === pid).sort(reading)) {
+        const md = await noteMd(n, depth);
+        if (md.trim()) out.push(md);
+        if (n.type === 'group') await walk(n.id, depth + 1);
+      }
+    };
+    await walk(null, 0);
+    return out.join('\n\n');
+  };
+
+  /**
+   * Copy the notes into diary `book` (none: a new diary is asked for first) as a new entry
+   * of today beside them. mode: 'text' | 'picture'. Resolves with the new entry (or null).
+   */
+  DY.copyNotes = async function (nodes, mode, book) {
+    if (MM.edit && MM.edit.finish) MM.edit.finish();
+    const picture = mode === 'picture';
+    const list = DY.copySet(nodes, picture);
+    const content = list.filter((n) => n.type !== 'draw');
+    if (!content.length) {
+      MM.ui.flash(tr('Nothing here to copy into the diary'));
+      return null;
+    }
+    if (!book) book = await MM.project.newDiary();
+    if (!book) return null;
+    const doc = S.doc;
+    let text;
+    try {
+      if (picture) {
+        const first = content.slice().sort(reading)[0];
+        const alt = oneLine(first.text).replace(/[[\]]/g, '').slice(0, 80) || tr('Notes');
+        text = `![${alt}](asset:${await pictureOf(list.map((n) => n.id))})`;
+      } else {
+        text = await DY.notesToMarkdown(content);
+      }
+    } catch (err) {
+      alert(tr('Could not copy into the diary: {err}', { err: (err && err.message) || err }));
+      return null;
+    }
+    if (S.doc !== doc) return null; // another map was opened meanwhile
+    const e = MM.createNode('diary', 0, 0, { text });
+    e.diary.book = book;
+    // beside the notes, at their top (below, where there is room)
+    e.x = Math.round(Math.max(...content.map((n) => n.x + n.w)) + 60);
+    e.y = Math.round(Math.min(...content.map((n) => n.y)));
+    const overlaps = () => Object.values(doc.nodes).some((o) =>
+      o.x < e.x + e.w + 10 && o.x + o.w + 10 > e.x && o.y < e.y + e.h + 10 && o.y + o.h + 10 > e.y);
+    for (let i = 0; i < 50 && overlaps(); i++) e.y += 40;
+    doc.nodes[e.id] = e;
+    S.settings.lastDiary = book; // the next entry goes there as well
+    MM.saveSettings();
+    MM.select([e.id]);
+    MM.commit();
+    MM.ui.flash(tr('Copied into the diary "{d}" as a new entry of today - day, time and diary can be changed in the panel', { d: book }));
+    return e;
+  };
+
+  /** The submenu "Copy into diary": as text / as picture, into the diary used last (or each diary). */
+  DY.menuItems = function (nodes) {
+    const last = S.settings.lastDiary || '';
+    const names = MM.project.diaries.map((d) => d.name);
+    if (!names.length && last) names.push(last); // no folder open: the diary used last
+    names.sort((a, b) => (b === last) - (a === last));
+    const both = (book, named) => [
+      { label: named ? tr('As text → {d}', { d: book }) : 'As text (editable)', action: () => DY.copyNotes(nodes, 'text', book) },
+      { label: named ? tr('As picture → {d}', { d: book }) : 'As picture (PNG, as on the map)', action: () => DY.copyNotes(nodes, 'picture', book) },
+    ];
+    if (names.length > 1) return names.flatMap((b, i) => (i ? ['-'] : []).concat(both(b, true)));
+    return both(names[0] || '', false).concat('-', names[0]
+      ? { label: tr('Diary: {d}', { d: names[0] }), disabled: true }
+      : { label: 'A new diary is created first', disabled: true });
+  };
+
   // ---- Actions ---------------------------------------------------------------------
 
   /** Panel button: open the diary page of the selected entry. */

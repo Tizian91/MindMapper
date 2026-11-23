@@ -855,6 +855,18 @@
     'Move / open in the map': 'Verschieben / in der Map öffnen',
     'Click: details in the panel · drag into another column': 'Klick: Details im Panel · in eine andere Spalte ziehen',
     'Click: details in the panel': 'Klick: Details im Panel',
+    'Copy into diary': 'Ins Tagebuch übernehmen',
+    'As text (editable)': 'Als Text (bearbeitbar)',
+    'As picture (PNG, as on the map)': 'Als Bild (PNG, wie auf der Map)',
+    'As text → {d}': 'Als Text → {d}',
+    'As picture → {d}': 'Als Bild → {d}',
+    'Diary: {d}': 'Tagebuch: {d}',
+    'A new diary is created first': 'Zuerst wird ein neues Tagebuch angelegt',
+    'Nothing here to copy into the diary': 'Hier ist nichts, was ins Tagebuch übernommen werden kann',
+    'Could not copy into the diary: {err}': 'Konnte nicht ins Tagebuch übernommen werden: {err}',
+    'Copied into the diary "{d}" as a new entry of today - day, time and diary can be changed in the panel':
+      'Als neuer Eintrag von heute ins Tagebuch „{d}“ übernommen – Tag, Uhrzeit und Tagebuch lassen sich im Panel ändern',
+    'Notes': 'Notizen',
   };
   const P = (MM.i18n.phrases = MM.i18n.phrases || {});
   P.de = Object.assign(P.de || {}, DE);

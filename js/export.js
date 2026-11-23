@@ -35,8 +35,8 @@
     return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
   }
 
-  /** { box, nodeIds (null = all) } for the chosen scope. */
-  function area(scope, pad) {
+  /** { box, nodeIds (null = all) } for the chosen scope; only: ids for 'selection' instead of the selected notes. */
+  function area(scope, pad, only) {
     const nodes = Object.values(S.doc.nodes), edges = Object.values(S.doc.edges);
     // a block: the page shown (notebook.js)
     if (scope === 'page' && S.doc.page) return { box: MM.notebook.pageBox(MM.notebook.cur), nodeIds: null };
@@ -45,7 +45,7 @@
       return { box: { x: -v.x / v.zoom, y: -v.y / v.zoom, w: vp.width / v.zoom, h: vp.height / v.zoom }, nodeIds: null };
     }
     if (scope === 'selection') {
-      const ids = new Set(MM.selectedNodes().map((n) => n.id));
+      const ids = new Set(only || MM.selectedNodes().map((n) => n.id));
       // drawings anchored to them belong to them (e.g. handwriting on a picture)
       MM.draw.anchoredTo(ids).forEach((id) => ids.add(id));
       const sel = nodes.filter((n) => ids.has(n.id));
@@ -361,9 +361,12 @@
     });
   }
 
-  /** The PNG (a Blob) of the scope: 'map' | 'view' | 'selection'. */
-  X.renderPng = async function (scope, withTitle) {
-    const { box, nodeIds } = area(scope, 12);
+  /**
+   * The PNG (a Blob) of the scope: 'map' | 'view' | 'selection'.
+   * ids: with 'selection', these notes instead of the selected ones (e.g. a group with its notes).
+   */
+  X.renderPng = async function (scope, withTitle, ids) {
+    const { box, nodeIds } = area(scope, 12, ids);
     if (!box || box.w <= 0 || box.h <= 0) throw new Error(tr('There is nothing to copy.'));
     const head = withTitle ? 36 : 0; // px for the title line
     // twice zoom 100 % - less for a huge map (browsers refuse very large canvases)

@@ -393,6 +393,8 @@
           action: () => MM.project.openMap(nodes[0].movedTo),
         },
         !allMoved && nodes.some((n) => n.movedTo) && { label: 'Undo move', action: () => MM.transfer.undoMove(nodes.find((n) => n.movedTo)) },
+        // a copy of the notes as a new diary entry (e.g. results for the lab book)
+        { label: 'Copy into diary', submenu: MM.diary.menuItems(nodes) },
         '-',
         { label: 'Copy', shortcut: 'Ctrl+C', action: A.copy },
         { label: 'Copy as picture (PNG)', shortcut: 'Ctrl+Alt+C', action: A.copyPng },

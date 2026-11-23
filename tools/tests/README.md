@@ -25,6 +25,7 @@ ELECTRON_RUN_AS_NODE=1 "/c/Users/<Name>/AppData/Local/Programs/Microsoft VS Code
 | `test_rotate.js` | Drehen: Einrasten, Speichern, zwei Finger auf dem Bild |
 | `test_symbol.js` | Emoji-Notes (Erkennung, Drehen) |
 | `test_totask.js` | „Zu Tasks machen (mit Notes darunter)“ |
+| `test_todiary.js` | „Ins Tagebuch übernehmen“: Gruppen mit Inhalt, Lesereihenfolge, Listen mit Kästchen, Bilder, Menü (`diary.js copyNotes`) |
 | `test_read.js` | leere / unvollständige Map-Dateien werden neu gelesen, nie als leere Map geöffnet (`project.js readDoc`) |
 | `test_carry.js` | Übertrag: nur lose Einträge von Aufgabenlisten, keine Notes, keine Termine (`templates.js collectUnfinished`) |
 | `test_lists.js` | Listen *Overdue* / *Open tasks*: nur Haupttasks, Horizont, Sortierung, Nachführen, vergangene Pläne bleiben (`tasklists.js`) |
