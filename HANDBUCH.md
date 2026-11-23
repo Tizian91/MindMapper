@@ -373,13 +373,13 @@ Im Board-Modus gibt es keine Map und keine Map-Werkzeuge, im Maps-Modus kein Boa
 - **Projekte:** **☰** an einer Haupttask mit Untertasks listet ihre offenen Untertasks – anklicken merkt sie für die gezeigte Woche vor (✓ = schon vorgemerkt, nochmal klicken = zurück ins Backlog). Die Haupttask selbst wandert nicht.
 - **Zur Note:** **In der Map öffnen ↗** (im Menü ⇄ / ☰ einer Karte oder im Panel) wechselt zu den Maps, öffnet die Map und markiert die Note. **Wochenplan ↗** öffnet den Wochenplan der gezeigten Woche; fehlt er für diese oder eine kommende Woche, wird er angelegt. **↻** liest alle Maps neu (das passiert auch, wenn du in die App zurückkehrst).
 - **Vormerken in der Map:** Rechtsklick auf eine Task → **Wochen-Board** → **Diese Woche** / **Nächste Woche** / **Nicht vorgemerkt (Backlog)**. Eine Task mit Untertasks wird über ihre Untertasks geplant. Vorgemerkte Tasks tragen in der Map den Chip **▦ KW 47** (rot, wenn die Woche vorbei ist); ein Klick darauf ändert die Woche.
-- **Karten bearbeiten wie in der Map:** Jede Karte ist die Task selbst – mit Fortschrittsbalken, Chips, Stoppuhr ▶/■ und ihren Zeilen (die ersten drei, „+ n weitere“ klappt den Rest auf):
-  - **Chips** anklicken öffnet dasselbe Menü wie in der Map (Status, Frist, Aufwand, Fortschritt …).
-  - **▶ / ■** startet und stoppt die Stoppuhr; die Liste der Läufe (korrigieren, von Hand eintragen) zeigt die gewählte Karte.
-  - **Kästchen** in den Zeilen lassen sich abhaken.
-  - Ein **Klick auf die Karte** wählt sie: Das **Panel** zeigt ihre Details – Datum, Aufwand, Ist-Zeit, Fortschritt, Auslastung, Wiederholung, Status, Priorität, Tags, Link. Die gewählte Karte zeigt auch ihre leeren Chips. Nochmal klicken, **Esc** oder **✕** im Panel: nicht mehr gewählt. Auf dem Handy kommt das Panel von unten.
-  - Es gelten dieselben Regeln wie in der Map: Haupttask erledigt → offene Untertasks mit, Untertasks heben die Schätzung der Haupttask an, Erledigt-Datum, erste Schätzung, Frage nach der tatsächlichen Zeit.
-  - **Nicht auf dem Board:** Text, Typ, Form, Farben und Löschen – dafür **In der Map öffnen ↗**. Text ist Denkarbeit und gehört in die Map.
+- **Karten bearbeiten wie in der Map:** Jede Karte ist die Task selbst – mit Fortschrittsbalken, Chips, Stoppuhr ▶/■ und ihren Zeilen (die ersten drei, „+ n weitere“ klappt den Rest auf):
+  - **Chips** anklicken öffnet dasselbe Menü wie in der Map (Status, Frist, Aufwand, Fortschritt …).
+  - **▶ / ■** startet und stoppt die Stoppuhr; die Liste der Läufe (korrigieren, von Hand eintragen) zeigt die gewählte Karte.
+  - **Kästchen** in den Zeilen lassen sich abhaken.
+  - Ein **Klick auf die Karte** wählt sie: Das **Panel** zeigt ihre Details – Datum, Aufwand, Ist-Zeit, Fortschritt, Auslastung, Wiederholung, Status, Priorität, Tags, Link. Die gewählte Karte zeigt auch ihre leeren Chips. Nochmal klicken, **Esc** oder **✕** im Panel: nicht mehr gewählt. Auf dem Handy kommt das Panel von unten.
+  - Es gelten dieselben Regeln wie in der Map: Haupttask erledigt → offene Untertasks mit, Untertasks heben die Schätzung der Haupttask an, Erledigt-Datum, erste Schätzung, Frage nach der tatsächlichen Zeit.
+  - **Nicht auf dem Board:** Text, Typ, Form, Farben und Löschen – dafür **In der Map öffnen ↗**. Text ist Denkarbeit und gehört in die Map.
   - Gespeichert wird in der Map der Task (bei einer anderen als der offenen: einen Moment später, mehrere Änderungen auf einmal). **Strg+Z** auf dem Board nimmt auch diese Änderungen zurück.
 
 ### Tages-, Wochen- und Monatspläne
@@ -440,7 +440,7 @@ Alles, was MindMapper in Tages- und Wochenpläne von selbst einträgt oder ände
 
 ## 11. Overview: alle Aufgaben aller Maps
 
-Toolbar **Overview** (*Übersicht*) sammelt die Aufgaben **aller Maps** des Projektordners in einem Fenster. Sie braucht einen geöffneten Ordner und liest die Maps, die darin gespeichert sind. Eine Map, die noch in keinem Ordner liegt (z. B. ein gerade geladenes Beispiel), fehlt dort, bis du sie mit **File → Save as…** in den Ordner speicherst. Oben wählst du die Ansicht – **By deadline**, **By task**, **Appointments**, **Workload** und (nur im Eisenhower-Modus) **Matrix** –, daneben Suche und Filter. Unten am Bildschirmrand steht dauerhaft die **Statusleiste** mit der Kurzfassung.
+Toolbar **Overview** (*Übersicht*) sammelt die Aufgaben **aller Maps** des Projektordners in einem Fenster. Sie braucht einen geöffneten Ordner und liest die Maps, die darin gespeichert sind. Eine Map, die noch in keinem Ordner liegt (z. B. ein gerade geladenes Beispiel), fehlt dort, bis du sie mit **File → Save as…** in den Ordner speicherst. Oben wählst du die Ansicht – **By deadline**, **By task**, **Appointments**, **Workload** und (nur im Eisenhower-Modus) **Matrix** –, daneben Suche und Filter. Unten am Bildschirmrand steht dauerhaft die **Statusleiste** mit der Kurzfassung (nur in einem Block ist sie ausgeblendet, Kapitel „Blöcke“).
 
 **Was zählt als Aufgabe?** Tasks und Notes mit Details. **To-do-Listen** sind normalerweise reine Abhaklisten (wie ein Einkaufszettel) und erscheinen hier nicht. Sie zählen erst als Aufgabe, wenn sie eine **Schätzung**, eine **Deadline**, einen **Termin** oder eine **Priorität / Eisenhower-Einordnung** haben. Die Spalten der Tages-, Wochen- und Monatspläne haben ihre Deadline automatisch.
 
@@ -766,7 +766,7 @@ Ein **Block** ist ein Notizblock für ein Thema, z. B. ein Training oder einen K
 
 - **Block anlegen:** Seitenleiste → Bereich **Blöcke** → **+**. Thema, Unterordner (optional, zum Gruppieren), A4 hoch oder quer und Linierung (keine, Linien, Karos, Punkte, **Notenlinien**) wählen. Notenlinien: Fünferlinien mit 2 mm Linienabstand, alle 20 mm ein System (A4 hoch 14, quer 10), mit Rand links und rechts. Jeder Block ist eine Map im Ordner `Blocks/` des Projektordners. Umbenennen, verschieben und löschen wie bei jeder Map (Rechtsklick in der Seitenleiste).
 - **Alles von der Map geht:** Stift, Textmarker, Radierer, Linien, Formen, Text, Notizen, To-dos, Tasks, Bilder. Aufgaben mit Frist aus einem Block erscheinen in Overview und Auslastung – mit Seite, z. B. „📓 FIB-Training · S. 3“.
-- **Leiste am Rand:** senkrecht an der Seite der freien Hand (Rechtshänder: links, Linkshänder: rechts – Panel → *Darstellung* → **Schreibhand**), damit die schreibende Hand am unteren Seitenrand nicht darauf liegt. Am Handy liegt sie quer am unteren Rand.
+- **Leiste am Rand:** senkrecht an der Seite der freien Hand (Rechtshänder: links, Linkshänder: rechts – Panel → *Darstellung* → **Schreibhand**), damit die schreibende Hand am unteren Seitenrand nicht darauf liegt. Ist das Panel eingeklappt, rückt sie etwas nach innen, sodass der Knopf zum Ausklappen frei bleibt. Am Handy liegt sie quer am unteren Rand. Die **Statusleiste** ist in einem Block ausgeblendet – die aufgelegte Hand kann sie nicht versehentlich antippen und die Übersicht öffnen; kurze Hinweise erscheinen stattdessen oben über der Seite.
   - **▲ 2 / 5 ▼** blättert (am Handy **◀ Seite 2 / 5 ▶**); ein Klick auf die Seitenzahl zeigt alle Seiten mit Datum zum Springen. Auch `Bild ↑` / `Bild ↓`, `←` / `→` (wenn nichts markiert ist), `Pos1` / `Ende`. Das **Mausrad scrollt** durch die Seiten, `Ctrl` + Mausrad zoomt. **Fit** passt die aktuelle Seite wieder ein.
   - **＋** hängt eine neue Seite an. **⋯**: Seite davor / danach einfügen, nach vorne / hinten verschieben, löschen (mit Rückfrage, wenn etwas darauf steht), **Bilder dieses Blocks…**, **Drucken / PDF…**, **Link auf diese Seite kopieren**. Alles davon lässt sich mit `Ctrl+Z` zurücknehmen.
   - **✍️** Stift an / aus, **T** Text: dann dorthin tippen, wo er stehen soll (danach ist das Text-Werkzeug wieder aus), **☐** To-do-Liste.

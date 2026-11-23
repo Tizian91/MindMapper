@@ -40,10 +40,28 @@
     const el = document.getElementById('status-hint');
     el.textContent = msg;
     el.classList.add('flash');
+    // a block has no status bar (app.css): the message floats over the top of the map instead,
+    // it takes no taps
+    let toast = document.getElementById('flash-toast');
+    const block = document.body.classList.contains('block-mode') && !document.body.classList.contains('board-mode');
+    if (block) {
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'flash-toast';
+        toast.setAttribute('role', 'status');
+        document.getElementById('app').append(toast);
+      }
+      const r = document.getElementById('viewport').getBoundingClientRect();
+      toast.style.top = r.top + 10 + 'px';
+      toast.style.left = r.left + r.width / 2 + 'px';
+      toast.textContent = msg;
+      toast.hidden = false;
+    } else if (toast) toast.hidden = true;
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => {
       el.classList.remove('flash');
       el.textContent = UI.defaultHint;
+      if (toast) toast.hidden = true;
     }, 2500);
   };
   UI.defaultHint = MM.t('defaultHint');

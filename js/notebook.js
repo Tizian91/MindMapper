@@ -77,6 +77,12 @@
     if (!layer) return;
     const page = S.doc.page;
     document.getElementById('viewport').classList.toggle('block-mode', !!page);
+    // no status bar in a block (app.css): the hand lying on the bottom edge must not tap it and
+    // open the overview; the map grows by its height, so the view and the bar are placed again
+    if (document.body.classList.contains('block-mode') !== !!page) {
+      document.body.classList.toggle('block-mode', !!page);
+      requestAnimationFrame(() => MM.render.applyView());
+    }
     const key = page ? JSON.stringify([page, blockName(), MM.getLang()]) : '';
     if (key === lastKey) return;
     lastKey = key;
@@ -325,11 +331,14 @@
     const vert = barVertical(), s = bar.style;
     bar.classList.toggle('vertical', vert);
     if (vert) {
+      // the bar is on the side of the panel: a hidden panel leaves its tab there
+      // (#panel-expand-btn, up to 28 px wide), the bar keeps clear of it
+      const gap = document.getElementById('main').classList.contains('with-panel') ? 10 : 36;
       s.top = r.top + r.height / 2 + 'px';
       s.bottom = '';
       s.maxHeight = Math.max(120, r.height - 20) + 'px';
-      s.left = MM.panelLeft() ? r.left + 10 + 'px' : '';
-      s.right = MM.panelLeft() ? '' : window.innerWidth - r.right + 10 + 'px';
+      s.left = MM.panelLeft() ? r.left + gap + 'px' : '';
+      s.right = MM.panelLeft() ? '' : window.innerWidth - r.right + gap + 'px';
     } else {
       s.top = s.right = s.maxHeight = '';
       s.bottom = Math.max(8, window.innerHeight - r.bottom + 10) + 'px';

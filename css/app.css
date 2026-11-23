@@ -1284,6 +1284,16 @@ dl.keys dd { margin: 0; color: var(--label); }
 }
 #status-hint { margin-left: auto; }
 #status-hint.flash { color: var(--accent); font-weight: 600; }
+/* a block (notebook.js): no status bar - the writing hand lies on the bottom edge and must not tap it */
+body.block-mode:not(.board-mode) #statusbar { display: none; }
+/* ... its short messages float over the top of the map instead (main.js UI.flash) */
+#flash-toast {
+  position: fixed; z-index: 60; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px));
+  padding: 6px 14px; border-radius: 10px; background: var(--panel); color: var(--accent);
+  border: 1px solid var(--border); box-shadow: 0 4px 16px var(--shadow);
+  font-size: 13px; font-weight: 600; text-align: center; pointer-events: none;
+}
+#flash-toast[hidden] { display: none; }
 
 /* ---- Progress (task metadata) ------------------------------------------- */
 
