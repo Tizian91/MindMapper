@@ -427,8 +427,12 @@
         MM.load.toggleTaken(fold);
         return;
       }
-      if (e.target.closest('[data-ov-outlook]')) {
-        setupOutlook();
+      const ol = e.target.closest('[data-ov-outlook]');
+      if (ol) {
+        const what = ol.dataset.ovOutlook;
+        if (what === 'snapshot') outlookSnapshot();
+        else if (what === 'program') outlookProgram();
+        else setupOutlook();
         return;
       }
       if (e.target.closest('[data-mx-undo]')) {
@@ -623,6 +627,11 @@
 
   function outlookBar() {
     if (!/Windows/i.test(navigator.userAgent)) return '';
+    if (isDropbox()) {
+      return `<div class="ov-outlook">` +
+        `<button data-ov-outlook="program" title="${esc(tr('Downloads the Windows program that transfers the appointments file to the Outlook calendar (classic Outlook) - needed once'))}">${tr('Program…')}</button>` +
+        `<button data-ov-outlook="snapshot" title="${esc(tr('Downloads the deadlines and appointments of all maps as a file - then double-click "{b}"', { b: OUTLOOK_STARTER_DROPBOX }))}">📅 ${tr('Appointments for Outlook')}</button></div>`;
+    }
     return `<div class="ov-outlook"><button data-ov-outlook title="${esc(tr('Puts a small Windows program into the project folder that transfers deadlines and appointments to the Outlook calendar (classic Outlook)'))}">📅 ${tr('Transfer to Outlook…')}</button></div>`;
   }
 
@@ -643,6 +652,87 @@
       return;
     }
     alert(tr('Done. Open the project folder in Explorer and double-click "{b}".\n\nA menu opens: transfer now, dry run (only shows what would change), transfer hourly by itself, remove all entries again.\n\nWindows may warn the first time: "More info" → "Run anyway".', { b: OUTLOOK_STARTER }));
+  }
+
+  // Dropbox version: the project folder is not on this PC, the program could neither be
+  // started from it nor read the maps. So the browser downloads it once (program + starter),
+  // and on every click a snapshot of the deadlines and appointments: mindmapper-outlook.json
+  // in the downloads folder. The program reads the newest one (-Download) - no internet,
+  // no sign-in; Outlook is as fresh as the last snapshot.
+  const OUTLOOK_SNAPSHOT = 'mindmapper-outlook.json', OUTLOOK_STARTER_DROPBOX = 'Outlook-Abgleich-Dropbox.cmd';
+  const OUTLOOK_PROGRAM_KEY = 'mindmapper.outlookProgram'; // localStorage: program downloaded once
+
+  const isDropbox = () => !!(MM.project.backend && MM.project.backend.kind === 'dropbox');
+
+  function saveFile(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  /** Only what tools/outlook-sync.ps1 reads (Read-Tasks): nodes and the task arrows. */
+  function snapshotDoc(doc) {
+    const nodes = {}, edges = {};
+    for (const n of Object.values(doc.nodes || {})) {
+      nodes[n.id] = {
+        id: n.id, type: n.type, text: (n.text || '').split('\n').find((l) => l.trim()) || '',
+        meta: n.meta || {}, tags: n.tags || [],
+        movedTo: n.movedTo || undefined, repeat: n.repeat ? true : undefined, taskList: n.taskList ? true : undefined,
+        derivedMap: n.derivedMap || undefined,
+        items: n.type === 'todo' ? (n.items || []).map((i) => ({ text: i.text || '', done: !!i.done, moved: !!i.moved, routine: !!i.routine })) : undefined,
+      };
+    }
+    for (const [k, e] of Object.entries(doc.edges || {})) {
+      const a = e.source && e.source.node, b = e.target && e.target.node;
+      if (a && b) edges[k] = { source: { node: a }, target: { node: b } };
+    }
+    return { nodes, edges };
+  }
+
+  async function outlookSnapshot() {
+    let hasProgram = false;
+    try { hasProgram = !!localStorage.getItem(OUTLOOK_PROGRAM_KEY); } catch (e) { /* storage unavailable: ask */ }
+    if (!hasProgram &&
+      !confirm(tr('This downloads the deadlines and appointments as a file. The program that brings them to Outlook is needed as well - download it once with "Program…".\n\nDownload the appointments anyway?'))) return;
+    const P = MM.project;
+    try {
+      await P.scan();
+      const maps = [];
+      for (const path of P.mapPaths()) {
+        const doc = await P.readMap(path);
+        if (doc) maps.push({ path, doc: snapshotDoc(doc) });
+      }
+      const data = { format: 'mindmapper-outlook', version: 1, created: new Date().toISOString(), folder: P.backend.name, maps };
+      saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), OUTLOOK_SNAPSHOT);
+    } catch (err) {
+      alert(tr('Could not collect the appointments: {err}', { err: err.message || err }));
+      return;
+    }
+    MM.ui.flash(tr('Downloaded - now double-click "{b}" and press Enter', { b: OUTLOOK_STARTER_DROPBOX }));
+  }
+
+  async function outlookProgram() {
+    if (!confirm(tr('Download the Outlook program?\n\nTwo files land in your downloads folder:\n  {a} – the program\n  {b} – double-click to start it\nKeep both in the same folder (the downloads folder, or move both e.g. to Documents).\n\nThe browser may ask whether to keep them: "Keep". The program runs outside the browser, works with the classic Outlook for Windows (not the "new Outlook"), reads only the downloaded appointments file and only writes to Outlook.', { a: OUTLOOK_SCRIPT, b: OUTLOOK_STARTER_DROPBOX }))) return;
+    try {
+      const text = await outlookScriptText();
+      // with BOM: Windows PowerShell 5.1 reads a .ps1 without one as ANSI (umlauts)
+      saveFile(new Blob(['﻿' + text], { type: 'text/plain' }), OUTLOOK_SCRIPT);
+      const starter = ['@echo off', 'chcp 65001 >nul',
+        'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0' + OUTLOOK_SCRIPT + '" -Menu -Download',
+        'if errorlevel 1 pause', ''].join('\r\n');
+      // a moment later: some browsers drop the second of two downloads started at once
+      await new Promise((r) => setTimeout(r, 400));
+      saveFile(new Blob([starter], { type: 'text/plain' }), OUTLOOK_STARTER_DROPBOX);
+    } catch (err) {
+      alert(tr('Could not download the Outlook program: {err}', { err: err.message || err }));
+      return;
+    }
+    try { localStorage.setItem(OUTLOOK_PROGRAM_KEY, '1'); } catch (e) { /* only the hint comes again */ }
+    alert(tr('Then, as often as you like (e.g. once a day):\n  1. here "📅 Appointments for Outlook"\n  2. double-click "{b}", press Enter\n\nThe menu also has a dry run (only shows what would change) and can remove all entries again. Windows may warn the first time: "More info" → "Run anyway".', { b: OUTLOOK_STARTER_DROPBOX }));
   }
 
   /**

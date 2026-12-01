@@ -340,6 +340,21 @@
     'Could not put the Outlook files into the project folder: {err}': 'Die Outlook-Dateien konnten nicht in den Projektordner gelegt werden: {err}',
     'Done. Open the project folder in Explorer and double-click "{b}".\n\nA menu opens: transfer now, dry run (only shows what would change), transfer hourly by itself, remove all entries again.\n\nWindows may warn the first time: "More info" → "Run anyway".':
       'Fertig. Öffne den Projektordner im Explorer und doppelklicke auf „{b}“.\n\nEin Menü öffnet sich: jetzt übertragen, Probelauf (zeigt nur, was sich ändern würde), stündlich von selbst übertragen, alle Einträge wieder entfernen.\n\nWindows warnt beim ersten Start eventuell: „Weitere Informationen“ → „Trotzdem ausführen“.',
+    'Program…': 'Programm…',
+    'Appointments for Outlook': 'Termine für Outlook',
+    'Downloads the Windows program that transfers the appointments file to the Outlook calendar (classic Outlook) - needed once':
+      'Lädt das Windows-Programm herunter, das die Termin-Datei in den Outlook-Kalender überträgt (klassisches Outlook) – einmal nötig',
+    'Downloads the deadlines and appointments of all maps as a file - then double-click "{b}"':
+      'Lädt die Fristen und Termine aller Maps als Datei herunter – danach „{b}“ doppelklicken',
+    'This downloads the deadlines and appointments as a file. The program that brings them to Outlook is needed as well - download it once with "Program…".\n\nDownload the appointments anyway?':
+      'Das lädt die Fristen und Termine als Datei herunter. Dazu braucht es das Programm, das sie nach Outlook bringt – einmal mit „Programm…“ herunterladen.\n\nTermine trotzdem herunterladen?',
+    'Could not collect the appointments: {err}': 'Die Termine konnten nicht gesammelt werden: {err}',
+    'Downloaded - now double-click "{b}" and press Enter': 'Heruntergeladen – jetzt „{b}“ doppelklicken und Enter drücken',
+    'Download the Outlook program?\n\nTwo files land in your downloads folder:\n  {a} – the program\n  {b} – double-click to start it\nKeep both in the same folder (the downloads folder, or move both e.g. to Documents).\n\nThe browser may ask whether to keep them: "Keep". The program runs outside the browser, works with the classic Outlook for Windows (not the "new Outlook"), reads only the downloaded appointments file and only writes to Outlook.':
+      'Das Outlook-Programm herunterladen?\n\nZwei Dateien landen im Download-Ordner:\n  {a} – das Programm\n  {b} – per Doppelklick starten\nLass beide im selben Ordner (im Download-Ordner, oder verschiebe beide z. B. nach Dokumente).\n\nDer Browser fragt eventuell, ob du sie behalten willst: „Behalten“. Das Programm läuft außerhalb des Browsers, funktioniert mit dem klassischen Outlook für Windows (nicht dem „neuen Outlook“), liest nur die heruntergeladene Termin-Datei und schreibt nur in Outlook.',
+    'Could not download the Outlook program: {err}': 'Das Outlook-Programm konnte nicht heruntergeladen werden: {err}',
+    'Then, as often as you like (e.g. once a day):\n  1. here "📅 Appointments for Outlook"\n  2. double-click "{b}", press Enter\n\nThe menu also has a dry run (only shows what would change) and can remove all entries again. Windows may warn the first time: "More info" → "Run anyway".':
+      'Danach, so oft du willst (z. B. einmal am Tag):\n  1. hier „📅 Termine für Outlook“\n  2. „{b}“ doppelklicken, Enter drücken\n\nIm Menü gibt es auch einen Probelauf (zeigt nur, was sich ändern würde), und es kann alle Einträge wieder entfernen. Windows warnt beim ersten Start eventuell: „Weitere Informationen“ → „Trotzdem ausführen“.',
     'Tasks with a deadline, grouped by it (appointments: own view)': 'Aufgaben mit Deadline, danach gruppiert (Termine: eigene Ansicht)',
     'Past': 'Vergangen',
     '1 appointment': '1 Termin',

@@ -472,7 +472,7 @@ MindMapper kann deine Fristen und Termine in deinen **Outlook-Kalender** schreib
 
 **Einrichten (einmal)**
 
-1. *Overview → Appointments*, oben rechts **📅 Nach Outlook übertragen…** (der Knopf erscheint nur unter Windows).
+1. *Overview → Appointments*, oben rechts **📅 Nach Outlook übertragen…** (der Knopf erscheint nur unter Windows; in der Dropbox-Version geht es anders, siehe unten).
 2. Bestätigen. MindMapper legt zwei Dateien in den Projektordner (ein erneuter Klick auf den Knopf ersetzt beide durch die neueste Version):
    - `outlook-sync.ps1` – das Programm. Es ist reiner Text; du kannst es mit jedem Editor öffnen und nachlesen, was es tut.
    - `Outlook-Abgleich.cmd` – startet es per Doppelklick.
@@ -530,6 +530,23 @@ Ohne stündlichen Abgleich passiert nur etwas, wenn du `Outlook-Abgleich.cmd` st
 **Wieder loswerden**
 
 **[4]** im Menü entfernt alle MindMapper-Einträge aus Outlook und schaltet den stündlichen Abgleich aus. Danach die beiden Dateien aus dem Projektordner löschen – sonst bleibt nichts zurück (außer dem Protokoll, siehe oben).
+
+**In der Dropbox-Version (cloud.html)**
+
+Hier liegt der Projektordner nur in deiner Dropbox, nicht auf dem PC. Das Programm könnte von dort weder starten noch die Maps lesen. Deshalb geht es über den **Download-Ordner**, mit einer **Momentaufnahme** deiner Termine:
+
+1. **Einmal:** *Overview → Appointments*, oben rechts **Programm…**. Der Browser lädt zwei Dateien in den Download-Ordner: `outlook-sync.ps1` (das Programm) und `Outlook-Abgleich-Dropbox.cmd` (Starter). Fragt der Browser, ob du sie behalten willst: *Behalten*. Lass beide im selben Ordner – im Download-Ordner, oder verschiebe beide zusammen, z. B. nach *Dokumente*.
+2. **So oft du willst, z. B. einmal am Tag:**
+   - **📅 Termine für Outlook** – lädt `mindmapper-outlook.json` herunter: die Fristen und Termine aller Maps, so wie sie gerade sind.
+   - **Doppelklick auf `Outlook-Abgleich-Dropbox.cmd`**, Enter. Das Programm nimmt die **neueste** `mindmapper-outlook….json` aus dem Download-Ordner (oder aus seinem eigenen Ordner) und gleicht Outlook damit ab. Das Menü zeigt oben, von wann die Momentaufnahme ist.
+
+Unterschiede zur Version mit Ordner auf dem PC:
+
+- Outlook ist so aktuell wie die **letzte Momentaufnahme**. Was du danach änderst (auch auf dem Handy), kommt erst mit der nächsten nach Outlook.
+- **Kein stündlicher Abgleich** (kein [3] im Menü) – ohne neue Momentaufnahme gäbe es nichts Neues. Die Erinnerung „eine Woche vorher“ wird beim nächsten Abgleich nach ihr auf den Vortag umgestellt.
+- Die Einträge haben die eigene Kategorie **„MindMapper Dropbox“**. So kommen sich ein Projektordner auf dem PC (Kategorie „MindMapper“) und die Dropbox nicht in die Quere: Jeder Abgleich fasst nur seine eigenen Einträge an. **[4]** entfernt entsprechend nur die Einträge „MindMapper Dropbox“.
+- Nach einem Abgleich löscht das Programm die **älteren** `mindmapper-outlook….json` im Download-Ordner; die neueste bleibt liegen.
+- Die Momentaufnahme enthält nur, was das Programm braucht: je Note die erste Zeile (bei To-do-Listen die Einträge), Datum, Uhrzeit, Schätzung, Status und die Pfeile zwischen Aufgaben – keine Bilder, keine weiteren Texte. Das Programm baut auch hier **keine Internetverbindung** auf und braucht keine Dropbox-Anmeldung.
 
 **Wenn etwas nicht klappt**
 

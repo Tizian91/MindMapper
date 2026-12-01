@@ -40,10 +40,21 @@
                läuft Outlook nicht, passiert nichts (für die Aufgabenplanung)
   -RemoveAll   alle MindMapper-Einträge aus Outlook entfernen (mit -Apply)
 
+  Dropbox-Version der App (der Projektordner liegt nur in der Dropbox, nicht auf dem PC):
+  -Download    statt des Planungsordners die neueste Momentaufnahme lesen, die die App
+               herunterlädt (Übersicht -> Termine -> Termine für Outlook herunterladen):
+               mindmapper-outlook*.json im Download-Ordner oder im Ordner des Skripts.
+               Ein Abgleich löscht dort die älteren Momentaufnahmen, die neueste bleibt.
+               Eigene Kategorie "MindMapper Dropbox": So kommt er einem Planungsordner auf
+               diesem PC nicht in die Quere. Kein stündlicher Abgleich - die Daten ändern
+               sich nur mit einer neuen Momentaufnahme.
+  -Snapshot    eine bestimmte Momentaufnahme (Datei) lesen
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\outlook-sync.ps1
   powershell -ExecutionPolicy Bypass -File tools\outlook-sync.ps1 -Apply
   powershell -ExecutionPolicy Bypass -File tools\outlook-sync.ps1 -Folder "D:\Planung" -Apply
+  powershell -ExecutionPolicy Bypass -File outlook-sync.ps1 -Download -Menu
 #>
 param(
   [string]$Folder = '',
@@ -51,8 +62,14 @@ param(
   [switch]$Menu,
   [switch]$Quiet,
   [switch]$RemoveAll,
+  [switch]$Download,
+  [string]$Snapshot = '',
   [string]$Category = 'MindMapper'
 )
+
+# Momentaufnahme statt Planungsordner (Dropbox-Version der App)
+$UseSnapshot = $Download.IsPresent -or [bool]$Snapshot
+if ($UseSnapshot -and -not $PSBoundParameters.ContainsKey('Category')) { $Category = 'MindMapper Dropbox' }
 
 if (-not $Folder) {
   $Folder = if ($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'mindmapper.settings.json'))) { $PSScriptRoot }
@@ -61,6 +78,7 @@ if (-not $Folder) {
 
 $ErrorActionPreference = 'Stop'
 $TaskName = 'MindMapper Outlook-Abgleich'
+$SnapshotPattern = 'mindmapper-outlook*.json'
 $LogDir = Join-Path $env:LOCALAPPDATA 'MindMapper'
 $LogFile = Join-Path $LogDir 'outlook-sync.log'
 $PropName = 'MindMapperId'
@@ -86,11 +104,80 @@ function Test-ConflictCopy([string]$name) {
 
 function Test-Set($v) { return $v -and [string]$v -ne 'none' }
 
-# Alle Aufgaben aller Karten (wie die Übersicht der App sie sieht, js/overview.js collect),
-# auch die ohne Datum - sie können Hauptaufgabe sein. Dazu: Hauptaufgabe -> Unteraufgabe.
-function Read-Tasks {
-  $tasks = [ordered]@{}
-  $links = New-Object System.Collections.ArrayList
+# ---- Momentaufnahme (Dropbox-Version der App) -------------------------------------
+
+function Get-DownloadsFolder {
+  try {
+    $p = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+    if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+  } catch { }
+  return Join-Path $env:USERPROFILE 'Downloads'
+}
+
+# Alle Momentaufnahmen (Download-Ordner und Ordner des Skripts), die neueste zuerst.
+# Der Browser nennt weitere "mindmapper-outlook (1).json" usw.
+function Get-SnapshotFiles {
+  $dirs = @(Get-DownloadsFolder)
+  if ($PSScriptRoot) { $dirs += $PSScriptRoot }
+  $files = foreach ($d in ($dirs | Select-Object -Unique)) {
+    if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -File -Filter $SnapshotPattern -ErrorAction SilentlyContinue }
+  }
+  return @($files | Sort-Object LastWriteTime -Descending)
+}
+
+function Get-SnapshotFile {
+  if ($Snapshot) { return Get-Item -LiteralPath $Snapshot -ErrorAction SilentlyContinue }
+  return Get-SnapshotFiles | Select-Object -First 1
+}
+
+function Read-SnapshotFile($file) {
+  $data = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
+  if ($data.format -ne 'mindmapper-outlook' -or $null -eq $data.maps) { throw "Keine Momentaufnahme von MindMapper: $($file.FullName)" }
+  return $data
+}
+
+$script:SnapFile = $null
+$script:SnapData = $null
+
+# Liest die neueste Momentaufnahme (für den Abgleich) und merkt sie sich.
+function Read-Snapshot {
+  $file = Get-SnapshotFile
+  if (-not $file) {
+    throw "Keine Momentaufnahme gefunden ($SnapshotPattern im Download-Ordner $(Get-DownloadsFolder)). In MindMapper: Übersicht -> Termine -> Termine für Outlook herunterladen."
+  }
+  $script:SnapData = Read-SnapshotFile $file
+  $script:SnapFile = $file
+  return $script:SnapData
+}
+
+function Format-SnapshotAge($data) {
+  try { $t = ([datetime]$data.created).ToLocalTime() } catch { return [string]$data.created }
+  $days = ((Get-Date).Date - $t.Date).Days
+  $ago = if ($days -le 0) { 'heute' } elseif ($days -eq 1) { 'gestern' } else { "vor $days Tagen" }
+  return "$($t.ToString('ddd dd.MM.yyyy HH:mm')) ($ago)"
+}
+
+# Nach einem Abgleich: die älteren Momentaufnahmen löschen, die neueste bleibt.
+function Remove-OldSnapshots {
+  if ($Snapshot -or -not $script:SnapFile) { return }
+  foreach ($f in (Get-SnapshotFiles)) {
+    if ($f.FullName -ne $script:SnapFile.FullName -and $f.LastWriteTime -le $script:SnapFile.LastWriteTime) {
+      Remove-Item -LiteralPath $f.FullName -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+# Die Karten: Pfad (relativ, mit /) und Inhalt - aus dem Planungsordner oder der Momentaufnahme.
+function Get-Docs {
+  if ($UseSnapshot) {
+    $data = Read-Snapshot
+    foreach ($m in @($data.maps)) {
+      $rel = [string]$m.path
+      if (-not $rel -or (Test-ConflictCopy ($rel -split '/')[-1])) { continue }
+      [pscustomobject]@{ Rel = $rel; Doc = $m.doc }
+    }
+    return
+  }
   $root = (Resolve-Path $Folder).Path
   foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.mindmap.json') {
     if (Test-ConflictCopy $f.Name) { continue }
@@ -101,6 +188,19 @@ function Read-Tasks {
       Write-Warning "Übersprungen (nicht lesbar): $rel"
       continue
     }
+    [pscustomobject]@{ Rel = $rel; Doc = $doc }
+  }
+}
+
+# ---- Aufgaben -------------------------------------------------------------------------
+
+# Alle Aufgaben aller Karten (wie die Übersicht der App sie sieht, js/overview.js collect),
+# auch die ohne Datum - sie können Hauptaufgabe sein. Dazu: Hauptaufgabe -> Unteraufgabe.
+function Read-Tasks {
+  $tasks = [ordered]@{}
+  $links = New-Object System.Collections.ArrayList
+  foreach ($d in @(Get-Docs)) {
+    $rel = $d.Rel; $doc = $d.Doc
     if (-not $doc.nodes) { continue }
     $nodes = @{}
     foreach ($p in $doc.nodes.PSObject.Properties) { $nodes[$p.Name] = $p.Value }
@@ -321,10 +421,18 @@ function Invoke-Sync([bool]$doApply, [bool]$removeAll) {
   } else {
     Out-Line ($(if ($doApply) { 'MindMapper -> Outlook: ABGLEICH' } else { 'MindMapper -> Outlook: PROBELAUF (Outlook wird nicht verändert)' }))
   }
-  Out-Line "Planungsordner: $Folder"
-  if (-not (Test-Path -LiteralPath $Folder)) { throw "Planungsordner nicht gefunden: $Folder" }
-
-  $wanted = if ($removeAll) { @{} } else { Get-Wanted }
+  if ($UseSnapshot) {
+    $wanted = if ($removeAll) { @{} } else { Get-Wanted }
+    if (-not $removeAll) {
+      Out-Line "Momentaufnahme: $($script:SnapFile.FullName)"
+      Out-Line "  Stand: $(Format-SnapshotAge $script:SnapData) - $($script:SnapData.folder)"
+    }
+  } else {
+    Out-Line "Planungsordner: $Folder"
+    if (-not (Test-Path -LiteralPath $Folder)) { throw "Planungsordner nicht gefunden: $Folder" }
+    $wanted = if ($removeAll) { @{} } else { Get-Wanted }
+  }
+  Out-Line "Kategorie: $Category"
 
   $ol = New-Object -ComObject Outlook.Application
   $cal = $ol.Session.GetDefaultFolder(9)   # 9 = Kalender
@@ -390,6 +498,8 @@ function Invoke-Sync([bool]$doApply, [bool]$removeAll) {
   if (-not $doApply) {
     Out-Line ''
     Out-Line 'Probelauf: In Outlook wurde nichts geändert.'
+  } elseif ($UseSnapshot -and -not $removeAll) {
+    Remove-OldSnapshots
   }
   return "$($new.Count) neu, $($changed.Count) geändert, $($gone.Count) gelöscht, $same unverändert"
 }
@@ -417,13 +527,24 @@ function Remove-SyncTask { Unregister-ScheduledTask -TaskName $TaskName -Confirm
 
 function Show-Menu {
   while ($true) {
-    $task = Get-SyncTask
+    # Momentaufnahme: die stündliche Aufgabe gehört zum Planungsordner, nicht anfassen
+    $task = if ($UseSnapshot) { $null } else { Get-SyncTask }
     Write-Host ''
     Write-Host '=============================================='
     Write-Host ' MindMapper -> Outlook'
     Write-Host '=============================================='
-    Write-Host " Planungsordner:      $Folder"
-    Write-Host " Stündlich abgleichen: $(if ($task) { 'AN' } else { 'aus' })"
+    if ($UseSnapshot) {
+      $stand = 'KEINE gefunden - in MindMapper: Übersicht -> Termine -> Termine für Outlook herunterladen'
+      $snap = Get-SnapshotFile
+      if ($snap) {
+        try { $stand = Format-SnapshotAge (Read-SnapshotFile $snap) } catch { $stand = "$($snap.Name) (nicht lesbar)" }
+      }
+      Write-Host " Momentaufnahme:       $stand"
+      Write-Host " Kategorie in Outlook: $Category"
+    } else {
+      Write-Host " Planungsordner:      $Folder"
+      Write-Host " Stündlich abgleichen: $(if ($task) { 'AN' } else { 'aus' })"
+    }
     if (Test-Path -LiteralPath $LogFile) {
       $last = Get-Content -LiteralPath $LogFile -Encoding UTF8 -Tail 1
       if ($last) { Write-Host " Letzter Lauf:        $last" }
@@ -431,7 +552,7 @@ function Show-Menu {
     Write-Host ''
     Write-Host ' [1] Jetzt abgleichen (Enter)'
     Write-Host ' [2] Probelauf: nur anzeigen, was sich ändern würde'
-    Write-Host " [3] Stündlich automatisch abgleichen $(if ($task) { 'AUSschalten' } else { 'EINschalten' })"
+    if (-not $UseSnapshot) { Write-Host " [3] Stündlich automatisch abgleichen $(if ($task) { 'AUSschalten' } else { 'EINschalten' })" }
     Write-Host ' [4] Alle MindMapper-Einträge aus Outlook entfernen'
     Write-Host ' [Q] Beenden'
     $c = (Read-Host ' Auswahl').Trim().ToLower()
@@ -439,7 +560,7 @@ function Show-Menu {
       switch ($c) {
         { $_ -eq '' -or $_ -eq '1' } { $s = Invoke-Sync $true $false; Write-Log "von Hand: $s"; Write-Host "Fertig: $s" }
         '2' { [void](Invoke-Sync $false $false) }
-        '3' {
+        { $_ -eq '3' -and -not $UseSnapshot } {
           if ($task) {
             Remove-SyncTask
             Write-Host 'Stündlicher Abgleich ist ausgeschaltet.'
@@ -457,7 +578,7 @@ function Show-Menu {
           }
         }
         'q' { return }
-        default { Write-Host 'Bitte 1, 2, 3, 4 oder Q.' }
+        default { Write-Host $(if ($UseSnapshot) { 'Bitte 1, 2, 4 oder Q.' } else { 'Bitte 1, 2, 3, 4 oder Q.' }) }
       }
     } catch {
       Write-Host ''
